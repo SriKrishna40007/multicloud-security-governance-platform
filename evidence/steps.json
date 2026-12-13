@@ -1,0 +1,19 @@
+{
+  "aws-generate-organization-template": true,
+  "cfn-lint": true,
+  "checkov-cloudformation": true,
+  "tofu-fmt-aws": true,
+  "checkov-aws-opentofu": true,
+  "pytest-aws": true,
+  "tofu-fmt-gcp": true,
+  "checkov-gcp": true,
+  "pytest-gcp": true,
+  "azure-generate-policy-bicep": true,
+  "checkov-bicep-accepted-set": true,
+  "pytest-azure": true,
+  "pytest-identity": true,
+  "pytest-network": true,
+  "detection-convert-sigma-to-kql": true,
+  "pytest-detection": true,
+  "pytest-grc": true
+}

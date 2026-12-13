@@ -1,0 +1,139 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Detective and protective security services for a workload account: GuardDuty, Security Hub with the
+  AWS Foundational Security Best Practices standard, AWS Config recorder with managed rules, a WAFv2
+  web ACL (AWS managed rule groups + rate limiting), a Cognito user pool with MFA, and an IAM Identity
+  Center read-only permission set. Design artefact: validated locally, not deployed.
+Parameters:
+  ConfigBucketName:
+    Type: String
+    Description: Central log-archive bucket that receives AWS Config snapshots.
+  IdentityCenterInstanceArn:
+    Type: String
+    Default: ""
+    Description: IAM Identity Center instance ARN (blank = skip the permission set).
+  RateLimitPer5Min:
+    Type: Number
+    Default: 1000
+    MinValue: 100
+    MaxValue: 20000
+    Description: Requests per 5 minutes per client IP before WAF blocks.
+Conditions:
+  CreatePermissionSet: !Not [!Equals [!Ref IdentityCenterInstanceArn, ""]]
+Resources:
+  Detector:
+    Type: AWS::GuardDuty::Detector
+    Properties:
+      Enable: true
+      FindingPublishingFrequency: FIFTEEN_MINUTES
+      Features:
+        - { Name: S3_DATA_EVENTS, Status: ENABLED }
+        - { Name: EKS_AUDIT_LOGS, Status: ENABLED }
+        - { Name: RUNTIME_MONITORING, Status: ENABLED }
+  Hub:
+    Type: AWS::SecurityHub::Hub
+    Properties:
+      AutoEnableControls: true
+      ControlFindingGenerator: SECURITY_CONTROL
+  FsbpStandard:
+    Type: AWS::SecurityHub::Standard
+    DependsOn: Hub
+    Properties:
+      StandardsArn: !Sub "arn:${AWS::Partition}:securityhub:${AWS::Region}::standards/aws-foundational-security-best-practices/v/1.0.0"
+  ConfigRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: config.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWS_ConfigRole"
+  Recorder:
+    Type: AWS::Config::ConfigurationRecorder
+    Properties:
+      RoleARN: !GetAtt ConfigRole.Arn
+      RecordingGroup: { AllSupported: true, IncludeGlobalResourceTypes: false }
+  DeliveryChannel:
+    Type: AWS::Config::DeliveryChannel
+    Properties:
+      S3BucketName: !Ref ConfigBucketName
+      ConfigSnapshotDeliveryProperties: { DeliveryFrequency: TwentyFour_Hours }
+  RuleS3PublicRead:
+    Type: AWS::Config::ConfigRule
+    DependsOn: Recorder
+    Properties:
+      Source: { Owner: AWS, SourceIdentifier: S3_BUCKET_PUBLIC_READ_PROHIBITED }
+  RuleRootMfa:
+    Type: AWS::Config::ConfigRule
+    DependsOn: Recorder
+    Properties:
+      Source: { Owner: AWS, SourceIdentifier: ROOT_ACCOUNT_MFA_ENABLED }
+  RuleEncryptedVolumes:
+    Type: AWS::Config::ConfigRule
+    DependsOn: Recorder
+    Properties:
+      Source: { Owner: AWS, SourceIdentifier: ENCRYPTED_VOLUMES }
+  RuleRestrictedSsh:
+    Type: AWS::Config::ConfigRule
+    DependsOn: Recorder
+    Properties:
+      Source: { Owner: AWS, SourceIdentifier: INCOMING_SSH_DISABLED }
+  WebAcl:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Scope: REGIONAL
+      DefaultAction: { Allow: {} }
+      VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: web-acl }
+      Rules:
+        - Name: AWSManagedCommonRuleSet
+          Priority: 0
+          OverrideAction: { None: {} }
+          Statement: { ManagedRuleGroupStatement: { VendorName: AWS, Name: AWSManagedRulesCommonRuleSet } }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: common }
+        - Name: AWSManagedKnownBadInputs
+          Priority: 1
+          OverrideAction: { None: {} }
+          Statement: { ManagedRuleGroupStatement: { VendorName: AWS, Name: AWSManagedRulesKnownBadInputsRuleSet } }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: bad-inputs }
+        - Name: RateLimitPerIp
+          Priority: 2
+          Action: { Block: {} }
+          Statement: { RateBasedStatement: { Limit: !Ref RateLimitPer5Min, AggregateKeyType: IP } }
+          VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: rate-limit }
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      MfaConfiguration: "ON"
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: true }
+      UserPoolAddOns: { AdvancedSecurityMode: ENFORCED }
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 14
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          TemporaryPasswordValidityDays: 1
+  ReadOnlyPermissionSet:
+    Type: AWS::SSO::PermissionSet
+    Condition: CreatePermissionSet
+    Properties:
+      InstanceArn: !Ref IdentityCenterInstanceArn
+      Name: SecurityAuditReadOnly
+      Description: Read-only security audit access, 2-hour sessions
+      SessionDuration: PT2H
+      ManagedPolicies:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/SecurityAudit"
+Outputs:
+  DetectorId:
+    Value: !Ref Detector
+  WebAclArn:
+    Value: !GetAtt WebAcl.Arn
+  UserPoolId:
+    Value: !Ref UserPool

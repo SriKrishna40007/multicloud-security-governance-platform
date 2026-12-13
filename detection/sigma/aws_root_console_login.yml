@@ -1,0 +1,10 @@
+title: AWS root user console login
+id: 5b0e1a9e-1f2a-4f37-9a35-1d0c6a6f0b06
+status: test
+description: Root sign-in should not happen in normal operations.
+tags: [attack.initial-access, attack.t1078.004]
+logsource: {product: aws, service: cloudtrail}
+detection:
+  sel: {EventName: ConsoleLogin, UserIdentityType: Root}
+  condition: sel
+level: high

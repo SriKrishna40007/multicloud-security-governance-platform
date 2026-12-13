@@ -1,0 +1,4 @@
+// IAM access key created
+// MITRE: attack.persistence, attack.t1098.001
+AWSCloudTrail
+| where (EventSource =~ "iam.amazonaws.com" and EventName =~ "CreateAccessKey") and (not(ErrorCode contains "AccessDenied"))

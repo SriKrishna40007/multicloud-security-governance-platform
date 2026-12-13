@@ -1,0 +1,10 @@
+title: Azure diagnostic settings deleted
+id: 5b0e1a9e-1f2a-4f37-9a35-1d0c6a6f0b01
+status: test
+description: Deleting diagnostic settings stops security logging (defence evasion).
+tags: [attack.defense-evasion, attack.t1562.008]
+logsource: {product: azure, service: activitylogs}
+detection:
+  sel: {OperationNameValue|contains: 'DIAGNOSTICSETTINGS/DELETE', ActivityStatusValue: Success}
+  condition: sel
+level: high

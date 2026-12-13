@@ -1,0 +1,4 @@
+// AWS CloudTrail logging stopped or trail deleted
+// MITRE: attack.defense-evasion, attack.t1562.008
+AWSCloudTrail
+| where EventSource =~ "cloudtrail.amazonaws.com" and (EventName in~ ("StopLogging", "DeleteTrail", "UpdateTrail"))

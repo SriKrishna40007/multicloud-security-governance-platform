@@ -1,0 +1,10 @@
+title: Privileged role assigned in Azure
+id: 5b0e1a9e-1f2a-4f37-9a35-1d0c6a6f0b02
+status: test
+description: A role assignment was written; review for Owner or User Access Administrator grants.
+tags: [attack.privilege-escalation, attack.t1098.003]
+logsource: {product: azure, service: activitylogs}
+detection:
+  sel: {OperationNameValue|contains: 'ROLEASSIGNMENTS/WRITE', ActivityStatusValue: Success}
+  condition: sel
+level: medium

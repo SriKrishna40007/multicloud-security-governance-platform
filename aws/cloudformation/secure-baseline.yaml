@@ -1,0 +1,139 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Secure logging baseline: encrypted log bucket, TLS-only bucket policy, log group and an
+  MFA-protected least-privilege audit reader role. Uses parameters, mappings, conditions and outputs.
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, test, prod]
+    Description: Deployment environment; selects retention from the mapping.
+  EnableKms:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Encrypt with a customer-managed KMS key instead of SSE-S3.
+  TrustedAccountId:
+    Type: String
+    Default: ""
+    AllowedPattern: "^([0-9]{12})?$"
+    Description: Account allowed to assume the audit reader role (blank = no role).
+Mappings:
+  EnvironmentConfig:
+    dev:  { RetentionDays: 30 }
+    test: { RetentionDays: 90 }
+    prod: { RetentionDays: 365 }
+Conditions:
+  UseKms: !Equals [!Ref EnableKms, "true"]
+  CreateAuditRole: !Not [!Equals [!Ref TrustedAccountId, ""]]
+Resources:
+  LogKey:
+    Type: AWS::KMS::Key
+    Condition: UseKms
+    Properties:
+      Description: !Sub "Log encryption key (${Environment})"
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AccountAdministration
+            Effect: Allow
+            Principal: { AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root" }
+            Action: "kms:*"
+            Resource: "*"
+  LogBucket:
+    Type: AWS::S3::Bucket
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: "Central log sink; logging to itself is circular. Production would log to a separate bucket."
+          - id: CKV_AWS_19
+            comment: "Checkov cannot resolve Fn::If; both branches (aws:kms and AES256) enable server-side encryption."
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - BucketKeyEnabled: !If [UseKms, true, false]
+            ServerSideEncryptionByDefault:
+              SSEAlgorithm: !If [UseKms, "aws:kms", AES256]
+              KMSMasterKeyID: !If [UseKms, !GetAtt LogKey.Arn, !Ref "AWS::NoValue"]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldVersions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 365 }
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 }
+      Tags:
+        - { Key: Environment, Value: !Ref Environment }
+        - { Key: Purpose, Value: central-logs }
+  LogBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref LogBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt LogBucket.Arn
+              - !Sub "${LogBucket.Arn}/*"
+            Condition: { Bool: { "aws:SecureTransport": "false" } }
+  AuditLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !FindInMap [EnvironmentConfig, !Ref Environment, RetentionDays]
+      KmsKeyId: !If [UseKms, !GetAtt LogKey.Arn, !Ref "AWS::NoValue"]
+  AuditReaderRole:
+    Type: AWS::IAM::Role
+    Condition: CreateAuditRole
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Sub "arn:aws:iam::${TrustedAccountId}:root" }
+            Action: "sts:AssumeRole"
+            Condition: { Bool: { "aws:MultiFactorAuthPresent": "true" } }
+      Policies:
+        - PolicyName: ReadAuditLogsOnly
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadLogObjects
+                Effect: Allow
+                Action: ["s3:GetObject"]
+                Resource: !Sub "${LogBucket.Arn}/*"
+              - Sid: ListLogBucket
+                Effect: Allow
+                Action: ["s3:ListBucket"]
+                Resource: !GetAtt LogBucket.Arn
+              - Sid: ReadLogGroup
+                Effect: Allow
+                Action: ["logs:FilterLogEvents", "logs:GetLogEvents"]
+                Resource: !GetAtt AuditLogGroup.Arn
+Outputs:
+  BucketName:
+    Description: Central log bucket
+    Value: !Ref LogBucket
+  LogGroupName:
+    Description: Audit log group
+    Value: !Ref AuditLogGroup
+  AuditRoleArn:
+    Condition: CreateAuditRole
+    Description: Audit reader role
+    Value: !GetAtt AuditReaderRole.Arn
+  RetentionDays:
+    Description: Retention applied from the environment mapping
+    Value: !FindInMap [EnvironmentConfig, !Ref Environment, RetentionDays]

@@ -1,0 +1,4 @@
+// Azure diagnostic settings deleted
+// MITRE: attack.defense-evasion, attack.t1562.008
+AzureActivity
+| where OperationNameValue contains "DIAGNOSTICSETTINGS/DELETE" and ActivityStatusValue =~ "Success"

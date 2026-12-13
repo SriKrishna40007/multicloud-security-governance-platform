@@ -1,0 +1,24 @@
+{
+  "RolesByDepartment": {
+    "Engineering": [
+      "git-read",
+      "ci-read"
+    ],
+    "Finance": [
+      "erp-read"
+    ],
+    "Security": [
+      "siem-read"
+    ],
+    "HR": [
+      "hris-read"
+    ]
+  },
+  "PrivilegedRoles": [
+    "domain-admin",
+    "siem-admin",
+    "erp-admin"
+  ],
+  "InactiveDays": 90,
+  "MaxPrivilegedHours": 8
+}

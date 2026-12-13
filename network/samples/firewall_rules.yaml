@@ -1,0 +1,8 @@
+# Example zone-based rule base with deliberate problems for the analyser to find.
+- {name: allow-web-in,        from_zone: untrust, to_zone: dmz,   source: any,           destination: 10.0.1.0/24, ports: [443],      action: allow}
+- {name: allow-ssh-internet,  from_zone: untrust, to_zone: dmz,   source: any,           destination: 10.0.1.10/32, ports: [22],     action: allow}
+- {name: app-to-db,           from_zone: app,     to_zone: db,    source: 10.0.2.0/24,   destination: 10.0.3.0/24, ports: [5432],     action: allow}
+- {name: app-to-db-dup,       from_zone: app,     to_zone: db,    source: 10.0.2.16/28,  destination: 10.0.3.5/32, ports: [5432],     action: allow}
+- {name: block-db-test,       from_zone: app,     to_zone: db,    source: 10.0.2.20/32,  destination: 10.0.3.5/32, ports: [5432],     action: deny}
+- {name: mgmt-wide,           from_zone: mgmt,    to_zone: any,   source: 0.0.0.0/4,     destination: any,         ports: [443],      action: allow, log: false}
+- {name: default-deny,        from_zone: any,     to_zone: any,   source: any,           destination: any,         ports: any, protocol: any, action: deny}

@@ -1,0 +1,10 @@
+title: Key Vault deleted
+id: 5b0e1a9e-1f2a-4f37-9a35-1d0c6a6f0b04
+status: test
+description: Deleting a Key Vault can destroy keys and secrets (impact).
+tags: [attack.impact, attack.t1485]
+logsource: {product: azure, service: activitylogs}
+detection:
+  sel: {OperationNameValue|contains: 'MICROSOFT.KEYVAULT/VAULTS/DELETE'}
+  condition: sel
+level: high

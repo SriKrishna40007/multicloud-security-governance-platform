@@ -1,0 +1,10 @@
+vpc_cidr: 10.0.0.0/16
+reserved_per_subnet: 5
+peer_cidrs: [10.1.0.0/16, 172.16.0.0/16]
+subnets:
+  - {name: dmz,  cidr: 10.0.1.0/24, tier: edge, min_hosts: 20}
+  - {name: app,  cidr: 10.0.2.0/24, tier: app,  min_hosts: 100}
+  - {name: db,   cidr: 10.0.3.0/26, tier: data, min_hosts: 10}
+  - {name: mgmt, cidr: 10.0.4.0/27, tier: mgmt, min_hosts: 5}
+allowed_flows: [[edge, app], [app, data], [mgmt, edge], [mgmt, app], [mgmt, data]]
+observed_flows: [[dmz, app], [app, db], [mgmt, db]]

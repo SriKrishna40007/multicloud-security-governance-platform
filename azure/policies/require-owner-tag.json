@@ -1,0 +1,17 @@
+{
+  "properties": {
+    "displayName": "Require an owner tag on resources",
+    "mode": "Indexed",
+    "policyType": "Custom",
+    "parameters": {},
+    "policyRule": {
+      "if": {
+        "field": "tags['owner']",
+        "exists": "false"
+      },
+      "then": {
+        "effect": "deny"
+      }
+    }
+  }
+}

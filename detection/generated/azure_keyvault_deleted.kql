@@ -1,0 +1,4 @@
+// Key Vault deleted
+// MITRE: attack.impact, attack.t1485
+AzureActivity
+| where OperationNameValue contains "MICROSOFT.KEYVAULT/VAULTS/DELETE"

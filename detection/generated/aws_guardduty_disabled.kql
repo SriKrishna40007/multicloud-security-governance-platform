@@ -1,0 +1,4 @@
+// GuardDuty detector deleted or disabled
+// MITRE: attack.defense-evasion, attack.t1562.001
+AWSCloudTrail
+| where EventSource =~ "guardduty.amazonaws.com" and (EventName in~ ("DeleteDetector", "UpdateDetector", "DisassociateFromMasterAccount"))

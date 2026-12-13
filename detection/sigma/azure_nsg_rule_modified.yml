@@ -1,0 +1,10 @@
+title: Network security group rule created or modified
+id: 5b0e1a9e-1f2a-4f37-9a35-1d0c6a6f0b03
+status: test
+description: NSG rule changes can open admin ports to the internet.
+tags: [attack.defense-evasion, attack.t1562.007]
+logsource: {product: azure, service: activitylogs}
+detection:
+  sel: {OperationNameValue|contains: 'NETWORKSECURITYGROUPS/SECURITYRULES/WRITE'}
+  condition: sel
+level: medium

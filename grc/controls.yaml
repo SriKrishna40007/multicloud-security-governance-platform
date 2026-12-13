@@ -1,0 +1,87 @@
+# Each control maps to framework references and to automated tests that prove it. The compliance report
+# is generated only from passing test evidence. Mappings are to the named framework controls; this is an
+# engineering self-assessment, not a certification or audit opinion.
+- id: C01
+  name: Organisation guardrails (service control policies)
+  description: Accounts cannot leave the organisation; root user, IAM users/keys and security-service tampering are denied.
+  nist_csf_2: [PR.AA-05, PR.PS-01]
+  iso27001_2022: ["5.15", "8.2"]
+  essential_eight: [Restrict administrative privileges]
+  evidence: [aws::test_leave_organization_denied_everywhere, aws::test_root_user_denied_role_allowed, aws::test_security_services_protected_except_security_admin, aws::test_iam_users_denied_except_break_glass]
+- id: C02
+  name: Multi-factor authentication
+  description: Audit role assumption requires MFA; the Cognito user pool enforces TOTP MFA and a 14-character password policy.
+  nist_csf_2: [PR.AA-03]
+  iso27001_2022: ["8.5"]
+  essential_eight: [Multi-factor authentication]
+  evidence: [aws::test_baseline_deploys_in_moto_with_prod_mapping_kms_and_mfa_role, aws::test_security_services_template_controls]
+- id: C03
+  name: Encryption at rest and in transit
+  description: KMS with key rotation, TLS-only bucket policies, storage HTTPS/TLS1.2 enforced by Azure Policy, GCS public access prevention.
+  nist_csf_2: [PR.DS-01, PR.DS-02]
+  iso27001_2022: ["8.24"]
+  essential_eight: []
+  evidence: [aws::test_baseline_template_controls, aws::test_insecure_transport_denied_in_workloads, azure::test_each_storage_violation_is_denied_by_the_right_policy, gcp::test_buckets_private_versioned_uniform_access]
+- id: C04
+  name: Centralised security logging and retention
+  description: Versioned, encrypted log archive with environment-based retention; Defender for Cloud alerts exported to Log Analytics.
+  nist_csf_2: [PR.PS-04]
+  iso27001_2022: ["8.15"]
+  essential_eight: []
+  evidence: [aws::test_baseline_template_controls, aws::test_baseline_conditions_skip_role_and_use_sse_s3, azure::test_bicep_compiles]
+- id: C05
+  name: Managed threat detection and posture services
+  description: GuardDuty, Security Hub (AWS FSBP standard), AWS Config managed rules, WAF managed rules and rate limiting, Defender for Cloud plans.
+  nist_csf_2: [DE.CM-01, DE.CM-09]
+  iso27001_2022: ["8.16", "8.20"]
+  essential_eight: []
+  evidence: [aws::test_security_services_template_controls, aws::test_guardduty_and_security_hub_api_flow_in_moto, azure::test_bicep_compiles]
+- id: C06
+  name: Detection engineering mapped to MITRE ATT&CK
+  description: Sigma rules with positive and negative test cases, converted to Sentinel KQL.
+  nist_csf_2: [DE.AE-02]
+  iso27001_2022: ["8.16"]
+  essential_eight: []
+  evidence: [detection::test_rule_fires_on_attack_and_not_on_benign, detection::test_all_rules_convert_to_kql_for_sentinel_tables, detection::test_attack_coverage_spans_multiple_tactics]
+- id: C07
+  name: Threat intelligence consumption
+  description: STIX 2.1 indicators matched against flow and DNS logs, producing STIX sightings.
+  nist_csf_2: [ID.RA-02]
+  iso27001_2022: ["5.7"]
+  essential_eight: []
+  evidence: [detection::test_stix_bundle_is_valid_and_iocs_extracted, detection::test_sightings_from_flow_logs_and_dns]
+- id: C08
+  name: Network security and segmentation
+  description: Firewall rule-base analysis, IP plan and tier-flow validation, flow-log detection of scans, brute force and large egress; no admin ports from the internet in GCP or Azure.
+  nist_csf_2: [PR.IR-01, DE.CM-01]
+  iso27001_2022: ["8.20", "8.22"]
+  essential_eight: []
+  evidence: [network::test_analyser_finds_each_planted_problem, network::test_ip_plan_valid_then_each_error_caught, network::test_flow_log_detections, gcp::test_no_admin_ports_open_to_internet, azure::test_nsg_rule_for_internet_ssh_rdp]
+- id: C09
+  name: Identity lifecycle and access review
+  description: Joiner-mover-leaver automation over SCIM with birthright roles, and an access review for inactive, orphaned and unapproved privileged access.
+  nist_csf_2: [PR.AA-01, PR.AA-05]
+  iso27001_2022: ["5.16", "5.18"]
+  essential_eight: []
+  evidence: [identity::test_powershell_module_joiner_mover_leaver_and_access_review]
+- id: C10
+  name: Just-in-time privileged access with segregation of duties
+  description: Time-bound privileged roles with a different approver, a justification, a policy maximum and automatic expiry.
+  nist_csf_2: [PR.AA-05]
+  iso27001_2022: ["8.2", "5.3"]
+  essential_eight: [Restrict administrative privileges]
+  evidence: [identity::test_powershell_module_joiner_mover_leaver_and_access_review]
+- id: C11
+  name: Cloud configuration guardrails
+  description: Azure Policy (locations, tags, Key Vault purge protection, no public IPs), GCP least-privilege custom roles and no basic roles, AWS region guard.
+  nist_csf_2: [PR.PS-01]
+  iso27001_2022: ["8.9", "5.23"]
+  essential_eight: []
+  evidence: [azure::test_compliant_storage_account_passes_all_policies, azure::test_keyvault_without_purge_protection_denied_and_with_it_allowed, azure::test_nic_with_public_ip_denied, gcp::test_no_basic_roles_and_read_only_custom_role, aws::test_region_guard_applies_to_workloads_only]
+- id: C12
+  name: Infrastructure-as-code security scanning
+  description: cfn-lint and checkov on CloudFormation, OpenTofu and Bicep in one pipeline; accepted findings are listed and any new finding fails the build.
+  nist_csf_2: [ID.RA-01]
+  iso27001_2022: ["8.8", "8.25"]
+  essential_eight: []
+  evidence: [step::cfn-lint, step::checkov-cloudformation, step::checkov-aws-opentofu, step::checkov-gcp, step::checkov-bicep-accepted-set]

@@ -1,0 +1,43 @@
+{
+  "organization": {
+    "root": "Root",
+    "management_account": "mgmt (no workloads)",
+    "ous": {
+      "Security": [
+        "log-archive",
+        "audit"
+      ],
+      "Infrastructure": [
+        "shared-services",
+        "network"
+      ],
+      "Workloads": {
+        "Prod": [
+          "app-prod"
+        ],
+        "NonProd": [
+          "app-dev",
+          "app-test"
+        ]
+      },
+      "Sandbox": [
+        "sandbox-1"
+      ]
+    }
+  },
+  "attachments": {
+    "Root": [
+      "deny-leave-organization",
+      "deny-root-user",
+      "protect-security-services",
+      "deny-iam-users"
+    ],
+    "Workloads": [
+      "region-guard",
+      "require-secure-transport"
+    ],
+    "Sandbox": [
+      "sandbox-cost-guard"
+    ]
+  }
+}

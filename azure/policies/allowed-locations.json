@@ -1,0 +1,21 @@
+{
+  "properties": {
+    "displayName": "Allowed locations (Australia only)",
+    "mode": "Indexed",
+    "policyType": "Custom",
+    "parameters": {},
+    "policyRule": {
+      "if": {
+        "field": "location",
+        "notIn": [
+          "australiaeast",
+          "australiasoutheast",
+          "global"
+        ]
+      },
+      "then": {
+        "effect": "deny"
+      }
+    }
+  }
+}

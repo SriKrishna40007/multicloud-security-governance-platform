@@ -1,0 +1,45 @@
+{
+  "properties": {
+    "displayName": "NSG rules must not allow SSH/RDP from the internet",
+    "mode": "Indexed",
+    "policyType": "Custom",
+    "parameters": {},
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Network/networkSecurityGroups/securityRules"
+          },
+          {
+            "field": "Microsoft.Network/networkSecurityGroups/securityRules/access",
+            "equals": "Allow"
+          },
+          {
+            "field": "Microsoft.Network/networkSecurityGroups/securityRules/direction",
+            "equals": "Inbound"
+          },
+          {
+            "field": "Microsoft.Network/networkSecurityGroups/securityRules/sourceAddressPrefix",
+            "in": [
+              "*",
+              "Internet",
+              "0.0.0.0/0"
+            ]
+          },
+          {
+            "field": "Microsoft.Network/networkSecurityGroups/securityRules/destinationPortRange",
+            "in": [
+              "22",
+              "3389",
+              "*"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "effect": "deny"
+      }
+    }
+  }
+}

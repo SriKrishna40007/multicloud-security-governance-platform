@@ -1,0 +1,10 @@
+title: GuardDuty detector deleted or disabled
+id: 5b0e1a9e-1f2a-4f37-9a35-1d0c6a6f0b07
+status: test
+description: Removing GuardDuty disables threat detection.
+tags: [attack.defense-evasion, attack.t1562.001]
+logsource: {product: aws, service: cloudtrail}
+detection:
+  sel: {EventSource: guardduty.amazonaws.com, EventName: [DeleteDetector, UpdateDetector, DisassociateFromMasterAccount]}
+  condition: sel
+level: high

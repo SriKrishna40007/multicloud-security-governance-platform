@@ -1,0 +1,71 @@
+{
+  "generated_at_utc": "2026-12-13T02:59:57Z",
+  "environment": {
+    "python": "3.13.18",
+    "opentofu": "OpenTofu v1.13.11",
+    "bicep": "Bicep CLI version 0.49.2 (b34271ac51)",
+    "powershell": "7.7.1",
+    "cfn-lint": "1.63.0",
+    "checkov": "3.4.14",
+    "moto": "5.2.7",
+    "boto3": "1.35.49",
+    "pysigma": "1.5.1",
+    "pysigma-backend-kusto": "1.0.1",
+    "stix2": "3.0.2",
+    "fastapi": "0.168.0",
+    "python-hcl2": "8.2.0"
+  },
+  "summary": {
+    "checkov-cloudformation": "Passed checks: 28, Failed checks: 0, Skipped checks: 2",
+    "checkov-aws-opentofu": "Passed checks: 34, Failed checks: 0, Skipped checks: 4",
+    "pytest-aws": "20 passed",
+    "checkov-gcp": "Passed checks: 44, Failed checks: 0, Skipped checks: 1",
+    "pytest-gcp": "6 passed",
+    "checkov-bicep-accepted-set": "Passed checks: 42, Failed checks: 6, Skipped checks: 0",
+    "pytest-azure": "16 passed",
+    "pytest-identity": "3 passed",
+    "pytest-network": "7 passed",
+    "pytest-detection": "13 passed",
+    "pytest-grc": "2 passed"
+  },
+  "steps": {
+    "aws-generate-organization-template": true,
+    "cfn-lint": true,
+    "checkov-cloudformation": true,
+    "tofu-fmt-aws": true,
+    "checkov-aws-opentofu": true,
+    "pytest-aws": true,
+    "tofu-fmt-gcp": true,
+    "checkov-gcp": true,
+    "pytest-gcp": true,
+    "azure-generate-policy-bicep": true,
+    "checkov-bicep-accepted-set": true,
+    "pytest-azure": true,
+    "pytest-identity": true,
+    "pytest-network": true,
+    "detection-convert-sigma-to-kql": true,
+    "pytest-detection": true,
+    "pytest-grc": true,
+    "compliance-report-all-controls-evidenced": true
+  },
+  "controls": {
+    "C01": true,
+    "C02": true,
+    "C03": true,
+    "C04": true,
+    "C05": true,
+    "C06": true,
+    "C07": true,
+    "C08": true,
+    "C09": true,
+    "C10": true,
+    "C11": true,
+    "C12": true
+  },
+  "all_passed": true,
+  "not_validated": [
+    "deployment to any real AWS, Azure or GCP account",
+    "tofu validate/plan (needs provider download from the registry)",
+    "operation of vendor products (Palo Alto, CrowdStrike, SailPoint, Okta)"
+  ]
+}

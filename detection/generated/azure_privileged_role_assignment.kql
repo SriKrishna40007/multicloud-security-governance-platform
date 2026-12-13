@@ -1,0 +1,4 @@
+// Privileged role assigned in Azure
+// MITRE: attack.privilege-escalation, attack.t1098.003
+AzureActivity
+| where OperationNameValue contains "ROLEASSIGNMENTS/WRITE" and ActivityStatusValue =~ "Success"

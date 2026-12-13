@@ -1,0 +1,4 @@
+// Network security group rule created or modified
+// MITRE: attack.defense-evasion, attack.t1562.007
+AzureActivity
+| where OperationNameValue contains "NETWORKSECURITYGROUPS/SECURITYRULES/WRITE"

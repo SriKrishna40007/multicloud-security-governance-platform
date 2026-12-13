@@ -1,0 +1,11 @@
+title: IAM access key created
+id: 5b0e1a9e-1f2a-4f37-9a35-1d0c6a6f0b08
+status: test
+description: Long-lived keys are blocked by SCP; any creation is suspicious (persistence).
+tags: [attack.persistence, attack.t1098.001]
+logsource: {product: aws, service: cloudtrail}
+detection:
+  sel: {EventSource: iam.amazonaws.com, EventName: CreateAccessKey}
+  filter: {ErrorCode|contains: 'AccessDenied'}
+  condition: sel and not filter
+level: medium
